@@ -1,0 +1,59 @@
+services:
+  charactergen:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: charactergen:latest
+    container_name: charactergen
+    volumes:
+      - ./models/charactergen:/app/models
+      - ./input:/input
+      - ./output:/output
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/root/.cache/huggingface
+      - HF_TOKEN=${HF_TOKEN:-}
+      - PYTORCH_ALLOC_CONF=expandable_segments:True,garbage_collection_threshold:0.6
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    shm_size: '8g'
+    stdin_open: true
+    tty: true
+
+  webui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: charactergen:latest
+    container_name: charactergen-webui
+    volumes:
+      - ./models/charactergen:/app/models
+      - ./input:/input
+      - ./output:/output
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ports:
+      - "7860:7860"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/root/.cache/huggingface
+      - HF_TOKEN=${HF_TOKEN:-}
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - PYTORCH_ALLOC_CONF=expandable_segments:True,garbage_collection_threshold:0.6
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    shm_size: '8g'
+    command: python webui.py
+    working_dir: /app/CharacterGen/2D_Stage
